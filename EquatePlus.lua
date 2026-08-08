@@ -17,7 +17,7 @@ end
 
 local dcHost = "https://www.equateplus.com"
 local reportOnce
-local Version=4.00
+local Version=4.01
 local CSRF_TOKEN=nil
 local CSRF2_TOKEN=nil
 local connection
@@ -344,6 +344,23 @@ function InitializeSession2 (protocol, bankCode, step, credentials, interactive)
       }
     end
 
+    -- Some EquatePlus accounts have no second factor configured at all, so
+    -- the credentials POST above already completes the login (the response
+    -- is the participant dashboard, not the login page and not an OTP/FIDO
+    -- prompt). Only continue into the FIDO/QR device-dispatch flow below if
+    -- the page actually advertises the EquateAccess app; otherwise treat an
+    -- absent login form as a completed login.
+    if not string.find(content, "EquateAccess app") then
+      if not hasLoginForm(html) then
+        return nil
+      end
+      if debugging then
+        print("EquatePlus: login did not complete and no known second factor (SMS OTP / EquateAccess app) was detected.")
+        lprint(content)
+      end
+      return "Operation failed: Login did not complete and no supported authentication method (SMS code or EquateAccess app) was detected. Enable debug logging (prefix username with '#') and check the log for details."
+    end
+
     -- Fallback to FIDO/QR flow (ensure client/session ids for JSON orchestration)
     local resp = connectWithCSRF(
       "POST",
@@ -353,6 +370,10 @@ function InitializeSession2 (protocol, bankCode, step, credentials, interactive)
     )
     local ok, json = pcall(function() return JSON(resp):dictionary() end)
     if not ok or not json or not json["dispatchTargets"] or not json["dispatchTargets"][1] then
+      if debugging then
+        print("EquatePlus: dispatchTargets missing from device-dispatch response.")
+        lprint(resp)
+      end
       return "Operation failed: Unexpected authentication method (no dispatchTargets)."
     end
     local target = json["dispatchTargets"][1]
