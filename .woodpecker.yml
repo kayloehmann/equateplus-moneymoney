@@ -2,10 +2,8 @@ when:
   - event: [push, pull_request, manual]
 
 steps:
-  qr-tests:
-    image: python:3.13-bookworm
+  quality:
+    image: python:3.13-slim
     commands:
-      - apt-get update
-      - apt-get install -y --no-install-recommends zbar-tools
-      - python -m pip install --disable-pip-version-check -r requirements.txt
+      - python -m py_compile equateplus.py tests/test_qr.py
       - python tests/test_qr.py
