@@ -1,9 +1,0 @@
-when:
-  - event: [push, pull_request, manual]
-
-steps:
-  quality:
-    image: python:3.13-slim
-    commands:
-      - python -m py_compile equateplus.py tests/test_qr.py
-      - python tests/test_qr.py

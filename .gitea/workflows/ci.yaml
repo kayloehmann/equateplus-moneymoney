@@ -1,0 +1,28 @@
+name: EquatePlus MoneyMoney CI
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: macstudio-wave1
+    container:
+      image: node:24-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check Python syntax and run QR contract tests
+        uses: docker://python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+        with:
+          entrypoint: sh
+          args: >-
+            -ec 'python -m py_compile equateplus.py tests/test_qr.py &&
+            python tests/test_qr.py'
